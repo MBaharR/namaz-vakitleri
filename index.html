@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annemin Namaz Vakitleri</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f2f4f3; /* Yumuşak krem/gri arka plan */
+            color: #2f3e46; /* Koyu, okunaklı füme */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+            text-align: center;
+            border: 1px solid #e0e5e4;
+        }
+
+        h1 {
+            font-size: 26px;
+            margin-bottom: 5px;
+            color: #52796f; /* Zarif Adaçayı Yeşili */
+            font-weight: 600;
+        }
+
+        .tarih {
+            font-size: 15px;
+            color: #84a98c;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .vakit-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            margin-bottom: 12px;
+            background-color: #f7f9f8;
+            border-radius: 16px;
+            border-left: 6px solid #52796f;
+            transition: all 0.3s ease;
+        }
+
+        .vakit-adi {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .vakit-saati {
+            font-size: 24px;
+            font-weight: 700;
+            color: #354f52;
+        }
+
+        .yukleniyor {
+            font-size: 18px;
+            color: #657476;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="sehir-baslik">Namaz Vakitleri</h1>
+    <div class="tarih" id="bugun-tarih">Yükleniyor...</div>
+
+    <div id="vakitler-alani">
+        <div class="yukleniyor">Konum alınıyor ve vakitler hesaplanıyor...</div>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(vakitleriGetir, hataFonksiyonu);
+        } else {
+            alert("Telefonunuz konum özelliğini desteklemiyor.");
+        }
+    };
+
+    function vakitleriGetir(position) {
+        const enlem = position.coords.latitude;
+        const boylam = position.coords.longitude;
+        
+        // Diyanet işleri başkanlığı hesaplama yöntemi (Method 13)
+        const url = `https://api.aladhan.com/v1/timings?latitude=${enlem}&longitude=${boylam}&method=13`;
+
+        fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            const vakitler = data.data.timings;
+            const hicriTarih = data.data.date.hijri.day + " " + data.data.date.hijri.month.tr + " " + data.data.date.hijri.year;
+            const miladiTarih = data.data.date.readable;
+
+            document.getElementById('bugun-tarih').innerHTML = `${miladiTarih} <br> (Hicri: ${hicriTarih})`;
+            document.getElementById('sehir-baslik').innerText = "Bugünün Vakitleri";
+
+            const gösterilecekVakitler = {
+                "İmsak": vakitler.Imsak,
+                "Güneş": vakitler.Sunrise,
+                "Öğle": vakitler.Dhuhr,
+                "İkindi": vakitler.Asr,
+                "Akşam": vakitler.Maghrib,
+                "Yatsı": vakitler.Isha
+            };
+
+            const alan = document.getElementById('vakitler-alani');
+            alan.innerHTML = "";
+
+            for (const [isim, saat] of Object.entries(gösterilecekVakitler)) {
+                alan.innerHTML += `
+                    <div class="vakit-row">
+                        <span class="vakit-adi">${isim}</span>
+                        <span class="vakit-saati">${saat}</span>
+                    </div>
+                `;
+            }
+        })
+        .catch(hata => {
+            document.getElementById('vakitler-alani').innerHTML = "Vakitler yüklenirken bir hata oluştu, interneti kontrol edin.";
+        });
+    }
+
+    function hataFonksiyonu(error) {
+        document.getElementById('vakitler-alani').innerHTML = "Konum izni verilmediği için vakitler alınamadı. Lütfen tarayıcıda konum izni verin.";
+    }
+</script>
+
+</body>
+</html>
